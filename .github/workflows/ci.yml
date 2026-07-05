@@ -1,0 +1,88 @@
+name: OpenEMR E2E - Playwright + Cucumber
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: '30 2 * * *' # Daily 8:00 AM IST / 2:30 UTC (after demo reset)
+  workflow_dispatch:
+
+jobs:
+  test:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium]
+        # Add firefox, webkit if needed
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Browsers
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Create .env from example
+        run: cp .env.example .env
+
+      - name: Run Smoke Tests
+        run: HEADLESS=true BROWSER=${{ matrix.browser }} npm run test:smoke
+        continue-on-error: false
+
+      - name: Run Full Regression
+        if: always()
+        run: HEADLESS=true BROWSER=${{ matrix.browser }} npm run test:regression
+        continue-on-error: true
+
+      - name: Generate Timestamped Allure Report
+        if: always()
+        run: npm run report:generate
+        continue-on-error: true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: allure-results-${{ matrix.browser }}-${{ github.run_id }}
+          path: allure-results
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: allure-report-timestamped-${{ github.run_id }}
+          path: allure-report-*/
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cucumber-reports-${{ github.run_id }}
+          path: |
+            reports/
+            screenshots/
+            logs/
+          retention-days: 14
+
+      - name: Publish Test Summary
+        if: always()
+        run: |
+          echo "## 🧪 OpenEMR Test Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- **Browser:** ${{ matrix.browser }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Run ID:** ${{ github.run_id }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Timestamp (IST):** $(TZ='Asia/Kolkata' date)" >> $GITHUB_STEP_SUMMARY
+          echo "- **Base URL:** https://demo.openemr.io/openemr" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### 📊 Artifacts" >> $GITHUB_STEP_SUMMARY
+          echo "- Allure Results uploaded" >> $GITHUB_STEP_SUMMARY
+          echo "- Timestamped HTML report generated" >> $GITHUB_STEP_SUMMARY

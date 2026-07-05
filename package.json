@@ -1,0 +1,73 @@
+{
+  "name": "openemr-automation-framework",
+  "version": "1.0.0",
+  "description": "Enterprise-level Playwright + TypeScript + POM + Cucumber + Allure automation framework for OpenEMR",
+  "main": "index.js",
+  "author": "QA Automation Team",
+  "license": "MIT",
+  "type": "commonjs",
+  "scripts": {
+    "test": "cucumber-js",
+    "test:smoke": "cucumber-js --tags @smoke",
+    "test:regression": "cucumber-js --tags @regression",
+    "test:auth": "cucumber-js --tags @auth",
+    "test:patient": "cucumber-js --tags @patient",
+    "test:calendar": "cucumber-js --tags @calendar",
+    "test:admin": "cucumber-js --tags @admin",
+    "test:parallel": "cucumber-js --parallel 2",
+    "test:headed": "HEADLESS=false cucumber-js",
+    "test:headless": "HEADLESS=true cucumber-js",
+    "test:ci": "HEADLESS=true cucumber-js --tags \"not @flaky\" --format junit:reports/junit.xml",
+    "test:all": "cucumber-js features --parallel 2",
+    "report": "node scripts/generate-allure-report.js && npm run report:open:latest",
+    "report:generate": "node scripts/generate-allure-report.js",
+    "report:generate:timestamp": "node scripts/generate-allure-report.js",
+    "report:open": "allure open allure-report",
+    "report:open:latest": "allure open allure-report-$(ls -td allure-report-* | head -1 | cut -d'-' -f3- ) || allure open allure-report",
+    "report:serve": "allure serve allure-results",
+    "report:history": "allure generate allure-results --clean -o allure-report --history-path allure-report/history",
+    "lint": "eslint \"src/**/*.ts\" --fix",
+    "format": "prettier --write \"src/**/*.ts\" \"features/**/*.feature\"",
+    "clean": "rm -rf allure-results allure-report reports test-results screenshots/* logs/*",
+    "pretest": "npm run clean",
+    "postinstall": "npx playwright install",
+    "codegen": "npx playwright codegen https://demo.openemr.io/openemr",
+    "debug": "PWDEBUG=1 cucumber-js --tags @debug"
+  },
+  "keywords": [
+    "playwright",
+    "typescript",
+    "cucumber",
+    "bdd",
+    "pom",
+    "openemr",
+    "allure",
+    "automation",
+    "e2e"
+  ],
+  "dependencies": {
+    "@cucumber/cucumber": "^11.3.0",
+    "@playwright/test": "^1.49.1",
+    "dotenv": "^16.4.7",
+    "winston": "^3.17.0",
+    "allure-cucumberjs": "^3.2.1",
+    "allure-playwright": "^3.2.1",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "eslint": "^9.18.0",
+    "@typescript-eslint/eslint-plugin": "^8.18.0",
+    "@typescript-eslint/parser": "^8.18.0",
+    "prettier": "^3.4.2",
+    "rimraf": "^6.0.1",
+    "@cucumber/pretty-formatter": "^1.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0 <=24.x"
+  },
+  "overrides": {
+    "@cucumber/cucumber": "$@cucumber/cucumber"
+  }
+}
